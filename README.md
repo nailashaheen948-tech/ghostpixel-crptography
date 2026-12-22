@@ -1,123 +1,279 @@
-
 # GhostPixel
 
-![GhostPixel logo](assets/logo.svg)
+<p align="center">
+  <img src="assets/logo.svg" alt="GhostPixel Logo" width="180">
+</p>
 
-**Low-Level Steganography & Cryptographic Vault**  
-x86 MASM · Irvine32 · 24-bit BMP · LSB Embedding
+<h1 align="center">GhostPixel</h1>
 
-**Live Demo:** https://sanafatima99.github.io/ghostpixel-crptography/
+<p align="center">
+  <strong>Low-Level Steganography & Cryptographic Vault</strong>
+  <br>
+  x86 Assembly (MASM) · Irvine32 · 24-bit BMP · LSB Steganography
+</p>
 
-GhostPixel hides an encrypted ASCII message inside the pixel data of an uncompressed 24-bit BMP image. It is written in 32-bit x86 Assembly (MASM + Irvine32) and combines 7-bit ASCII packing, a passphrase-derived DJB2 hash, an XOR/ROL cipher, frame validation and coprime-stride LSB embedding.
+<p align="center">
+  <a href="https://sanafatima99.github.io/ghostpixel-crptography/">Live Demo</a>
+  ·
+  <a href="https://github.com/SanaFatima99">GitHub Profile</a>
+</p>
 
-Extraction reverses the pipeline, validates the frame, verifies the checksum and recovers the message.
+---
 
-## Features
+## Overview
 
-- Interactive four-panel console dashboard
-- Bridge mode: reads `gp_job.txt` and writes `gp_result.bin`
-- BMP header inspection, validation and capacity check
-- Hidden passphrase input and RAM buffer wiping
-- 7-bit packing (2,000 characters become 1,750 bytes)
-- `GHPX` frame signature, message length and checksum
-- LSB embedding and extraction
-- Before/after pixel comparison with `DumpMem`
-- Browser demo that needs no Windows Assembly setup
+**GhostPixel** is an image-based steganography and encryption project that demonstrates how digital information can be secured and concealed within ordinary image files.
 
-## Live Demo
+Developed in **32-bit x86 Assembly using MASM and the Irvine32 library**, GhostPixel encrypts printable ASCII messages and embeds the resulting data into the pixel bytes of uncompressed 24-bit BMP images using the **Least Significant Bit (LSB)** technique.
 
-1. Load a clean BMP sample.
-2. Enter an ASCII message and passphrase.
-3. Encrypt and hide the message.
-4. Download `ghostpixel_output.bmp`.
-5. Extract the message with the same passphrase.
-6. Try a wrong passphrase or a clean image to see it rejected.
+The system combines 7-bit ASCII packing, passphrase-derived DJB2 hashing, a custom XOR/ROL encryption algorithm, frame validation, and coprime-stride traversal to manage the embedding and extraction process.
 
-The supplied demo stego image uses the passphrase `GhostPixelDemo`.
+Its extraction pipeline reverses these operations, validates the embedded frame, checks data integrity, and reconstructs the original message when the correct passphrase is provided.
 
-## Assembly Quick Start
+## Key Features
 
-**Requirements:** Windows, Visual Studio with MASM, the Irvine32 library, Win32 / x86 configuration (Irvine32 does not link into x64).
+- **Interactive Console Dashboard:** Four-panel interface for accessing the main project operations.
+- **Encryption & Decryption:** Passphrase-based custom XOR/ROL cipher with an LCG-generated key stream.
+- **LSB Steganography:** Conceals encrypted message bits within BMP pixel data.
+- **7-Bit ASCII Packing:** Reduces message storage requirements by packing printable ASCII characters into 7-bit values.
+- **BMP Validation:** Inspects image headers, checks supported formats, and verifies embedding capacity.
+- **Frame Identification:** Uses a `GHPX` signature, message length, and checksum for frame validation.
+- **Coprime-Stride Traversal:** Selects pixel-byte positions without repeating a position within a traversal cycle.
+- **Passphrase Protection:** Uses hidden passphrase input and clears sensitive working buffers from RAM after use.
+- **Pixel Comparison:** Provides before-and-after pixel inspection using Irvine32's `DumpMem`.
+- **Browser-Based Demo:** Allows users to explore the core functionality without configuring the Assembly development environment.
+- **Bridge Mode:** Reads job instructions from `gp_job.txt` and writes results to `gp_result.bin`.
 
-1. Create a Visual Studio Empty Project named `GhostPixel`.
-2. Select the **Win32 / x86** platform.
-3. Enable MASM under **Project → Build Dependencies → Build Customizations**.
-4. Add `src/GhostPixel.asm` to the project.
-5. Configure the Irvine32 include and library directories.
-6. Add `Irvine32.lib` under **Linker → Input → Additional Dependencies**.
-7. Set the subsystem to Console, then press `Ctrl + F5`.
+## Live Demonstration
 
-The output is saved as `ghostpixel_output.bmp`. The input image is not modified.
+**Try GhostPixel:**  
+https://sanafatima99.github.io/ghostpixel-crptography/
 
-## Supported Scope
+### How to Use
 
-| Item | Limit |
+1. Load a supported, unmodified BMP image.
+2. Enter a printable ASCII message.
+3. Provide a passphrase.
+4. Encrypt the message and embed it into the image.
+5. Download the generated `ghostpixel_output.bmp`.
+6. Load the resulting image and extract the hidden message using the same passphrase.
+7. Test extraction with an incorrect passphrase or an image without an embedded GhostPixel frame.
+
+The supplied demonstration stego image uses the passphrase `GhostPixelDemo`.
+
+## System Architecture & Workflow
+
+GhostPixel follows a structured processing pipeline:
+
+### 1. Image Validation
+
+The program checks the BMP file structure before processing. It verifies:
+
+- BMP signature (`BM`).
+- Supported image dimensions.
+- 24-bit color depth.
+- Uncompressed image format.
+- Pixel-data boundaries and available capacity.
+
+### 2. Message Packing
+
+Each printable ASCII character is represented using 7 bits instead of the standard 8-bit storage.
+
+For example:
+
+`2,000 characters = 1,750 packed bytes`
+
+### 3. Frame Construction
+
+An 8-byte header is added before the packed message.
+
+| Byte Range | Description |
 |---|---|
-| Image format | Uncompressed 24-bit BMP |
-| Width | Positive, divisible by 4 |
-| Height | Non-zero (positive or negative) |
-| File size | Up to 390 KiB |
-| Message | 1 to 2,000 printable ASCII characters |
-| Passphrase | 1 to 64 printable ASCII characters |
+| 0–3 | `GHPX` frame signature |
+| 4–5 | Message length (little-endian WORD) |
+| 6–7 | Fletcher-style checksum of packed plaintext |
+| 8 onwards | Packed message payload |
 
-JPEG, PNG, compressed BMP, AES/RSA, file hiding and splitting across images are out of scope.
+### 4. Passphrase Hashing
 
-## How It Works
-
-1. **Validate:** check the `BM` signature, headers, 24-bit depth, no compression and data bounds.
-2. **Pack:** store each character in 7 bits.
-3. **Frame:** add an 8-byte header.
-
-   | Bytes | Contents |
-   |---|---|
-   | 0–3 | `GHPX` signature |
-   | 4–5 | Message length (little-endian WORD) |
-   | 6–7 | Fletcher-style checksum of the packed plaintext |
-   | 8+ | Packed message |
-
-4. **Hash:** DJB2 (`hash = hash * 33 + character`, starting at 5381).
-5. **Encrypt:** the whole frame is encrypted with an LCG key stream.
-
-   ```text
-   state  = state * 1664525 + 1013904223
-   key    = top byte of state
-   cipher = ROL(plain XOR key, (index MOD 7) + 1)
-   ```
-
-6. **Traverse:** derive a start position and a stride coprime to the pixel byte count, so no byte repeats within a cycle.
-7. **Embed:** write one bit into each selected byte's least significant bit, so a byte changes by at most 1.
-8. **Extract:** read and validate the header first, then decrypt the payload, verify the checksum and unpack.
-
-Capacity is `floor(width * height * 3 / 8)` bytes, including the 8-byte header.
-
-## Repository Structure
+The passphrase is processed using the DJB2 hashing algorithm.
 
 ```text
+hash = 5381
+
+hash = hash * 33 + character
+```
+
+The resulting hash initializes the encryption key stream.
+
+### 5. Encryption
+
+The frame is encrypted using a custom XOR/ROL cipher and a Linear Congruential Generator (LCG).
+
+```text
+state  = state * 1664525 + 1013904223
+key    = top byte of state
+cipher = ROL(plain XOR key, (index MOD 7) + 1)
+```
+
+### 6. Pixel Traversal
+
+A starting position and a coprime stride are derived to distribute embedded bits across the available pixel-byte positions.
+
+### 7. LSB Embedding
+
+Each encrypted data bit is stored in the least significant bit of a selected pixel byte.
+
+This limits the direct change to an individual modified byte to at most one.
+
+### 8. Extraction & Decryption
+
+The extraction process reverses the embedding and encryption pipeline:
+
+- Reads the embedded frame.
+- Identifies and validates the `GHPX` signature.
+- Recovers the encrypted payload.
+- Decrypts the data using the supplied passphrase.
+- Verifies the checksum.
+- Unpacks the original 7-bit ASCII message.
+
+## Supported Specifications
+
+| Component | Supported Limit |
+|---|---|
+| Image Format | Uncompressed 24-bit BMP |
+| Width | Positive and divisible by 4 |
+| Height | Non-zero, positive or negative |
+| Maximum File Size | 390 KiB |
+| Message Length | 1–2,000 printable ASCII characters |
+| Passphrase Length | 1–64 printable ASCII characters |
+| Embedding Method | Least Significant Bit (LSB) |
+| Architecture | 32-bit x86 |
+| Assembly Environment | MASM + Irvine32 |
+
+**Embedding Capacity:**
+
+```text
+Capacity = floor(width × height × 3 / 8)
+```
+
+The calculated capacity is in bytes and includes the 8-byte frame header.
+
+## Assembly Development Setup
+
+### Requirements
+
+- Windows operating system
+- Visual Studio with MASM support
+- Irvine32 library
+- Win32 / x86 build configuration
+
+> Note: Irvine32 is designed for 32-bit x86 projects and does not link directly with x64 configurations.
+
+### Build Instructions
+
+1. Open Visual Studio.
+2. Create an Empty Project named `GhostPixel`.
+3. Select the **Win32 / x86** platform.
+4. Enable MASM through **Project → Build Dependencies → Build Customizations**.
+5. Add `src/GhostPixel.asm` to the project.
+6. Configure the Irvine32 include and library directories.
+7. Add `Irvine32.lib` under **Linker → Input → Additional Dependencies**.
+8. Set the subsystem to Console.
+9. Build and run using `Ctrl + F5`.
+
+The processed image is saved as:
+
+```text
+ghostpixel_output.bmp
+```
+
+The original input image remains unchanged.
+
+## Project Structure
+
+```text
+GhostPixel/
+│
 ├── index.html
-├── assets/          # CSS, JavaScript and icons
-├── src/             # GhostPixel.asm
-├── docs/            # Architecture, algorithm, proposal, testing
-├── tests/           # Browser-core tests
-├── verification/    # Python reference check
-├── .github/         # CI workflow
+│
+├── assets/
+│   ├── CSS
+│   ├── JavaScript
+│   └── icons
+│
+├── src/
+│   └── GhostPixel.asm
+│
+├── docs/
+│   ├── architecture
+│   ├── algorithm
+│   ├── proposal
+│   └── testing
+│
+├── tests/
+│   └── ghostpixel-core.test.mjs
+│
+├── verification/
+│   └── ghostpixel_reference.py
+│
+├── .github/
+│   └── workflows/
+│
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
 └── SECURITY.md
 ```
 
-## Verification
+## Testing & Verification
+
+The browser implementation includes automated tests and a Python reference implementation for algorithm verification.
+
+Run the browser-core tests:
 
 ```bash
 node --test tests/ghostpixel-core.test.mjs
+```
+
+Run the Python reference verification:
+
+```bash
 python3 verification/ghostpixel_reference.py
 ```
 
-The Assembly build should also be tested in Visual Studio with Irvine32.
+The Assembly implementation should additionally be built and tested in Visual Studio with the Irvine32 library.
 
-## Security and Limitations
+## Limitations & Security Considerations
 
-This is an educational project. The XOR/ROL cipher is custom and is not a replacement for AES, authenticated encryption or a proper key-derivation function. LSB steganography can be detected by steganalysis tools.
+GhostPixel is an educational demonstration of low-level encryption and image steganography.
+
+- Its custom XOR/ROL cipher is not a replacement for established encryption standards such as AES.
+- DJB2 is a hash function, not a secure password-based key-derivation function.
+- LSB embedding does not guarantee undetectability; statistical steganalysis may identify modified images.
+- Image conversion, compression, or editing may destroy the embedded information.
+- The project supports only its specified BMP format and input limits.
+
+## Learning Outcomes
+
+This project demonstrates practical applications of:
+
+- Low-level x86 Assembly programming.
+- Memory management and buffer handling.
+- Bitwise operations and data manipulation.
+- File handling and BMP structure analysis.
+- Hashing and custom encryption logic.
+- Data packing and unpacking.
+- Array traversal and modular arithmetic.
+- Steganography and data-integrity validation.
 
 ## Author
 
-**Sana Fatima** · GitHub: [@SanaFatima99](https://github.com/SanaFatima99)
+**Sana Fatima**
+
+GitHub: [@SanaFatima99](https://github.com/SanaFatima99)
+
+---
+
+<p align="center">
+  <strong>GhostPixel — Secure the Message. Hide the Presence.</strong>
+</p>
