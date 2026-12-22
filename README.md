@@ -247,9 +247,7 @@ The Assembly implementation should additionally be built and tested in Visual St
 
 GhostPixel is an educational demonstration of low-level encryption and image steganography.
 
-- Its custom XOR/ROL cipher is not a replacement for established encryption standards such as AES.
-- DJB2 is a hash function, not a secure password-based key-derivation function.
-- LSB embedding does not guarantee undetectability; statistical steganalysis may identify modified images.
+- Its custom XOR/ROL cipher is not a replacement for established encryption standards such as AES.\
 - Image conversion, compression, or editing may destroy the embedded information.
 - The project supports only its specified BMP format and input limits.
 
