@@ -266,7 +266,7 @@ This project demonstrates practical applications of:
 
 ## Author
 
-**Sana Fatima**
+**Sana Fatima , Naila Shaheen**
 
 GitHub: [@SanaFatima99](https://github.com/SanaFatima99)
 
