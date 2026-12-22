@@ -269,6 +269,8 @@ This project demonstrates practical applications of:
 **Sana Fatima , Naila Shaheen**
 
 GitHub: [@SanaFatima99](https://github.com/SanaFatima99)
+        [@nailashaheen948-tech](https://github.com/nailashaheen948-tech/)
+
 
 ---
 
